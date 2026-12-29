@@ -6,12 +6,39 @@
 
 /* 01 封面选章，建立双向循环链表 */
 int init_cover(ChapterMenu *menu, const int order[], int n) {
-    return -2;
+    if (menu == NULL || n < 0 || n > CHAPTERS || (n > 0 && order == NULL)) {
+        return -1;
+    }
+
+    if (n == 0) {
+        menu->current = NULL;
+        return -1;
+    }
+
+    for (int i = 0; i < n; ++i) {
+        Chapter *node = &menu->nodes[order[i]];
+        node->id = order[i];
+        node->prev = &menu->nodes[order[(i + n - 1) % n]];
+        node->next = &menu->nodes[order[(i + 1) % n]];
+    }
+
+    menu->current = &menu->nodes[order[0]];
+    return order[0];
 }
 
 /* 01 封面选章，响应左右方向键 */
 int move_cover(ChapterMenu *menu, RingOp direction) {
-    return -2;
+    if (menu == NULL || menu->current == NULL) {
+        return -1;
+    }
+    if (direction == LEFT) {
+        menu->current = menu->current->prev;
+    } else if (direction == RIGHT) {
+        menu->current = menu->current->next;
+    } else {
+        return -1;
+    }
+    return menu->current->id;
 }
 
 /* 02 初得宝物。带头结点的单链表，先查找，再决定合并还是尾插。 */
@@ -22,12 +49,15 @@ int bag_add(BagNode *head, int itemId, int quantity) {
     
     BagNode *current = head;
     while (current->next != NULL) {
-        current = current->next;  // cureent此时只想第一个元素
+        current = current->next;
         if (current->itemId == itemId) {
+            if (quantity > INT_MAX - current->quantity) {
+                return 0;
+            }
             current->quantity += quantity;
             return 1;
         }
-    } 
+    }
     
     // 这个物品第一次插入链表
     BagNode * newNode = malloc(sizeof(BagNode));
@@ -46,7 +76,29 @@ int bag_add(BagNode *head, int itemId, int quantity) {
 
 /* 03 行囊用药。消耗指定数量，用完时删除并释放结点。 */
 int bag_consume(BagNode *head, int itemId, int quantity) {
-    return -2;
+    if (head == NULL || itemId < 0 || quantity <= 0) {
+        return 0;
+    }
+
+    BagNode *previous = head;
+    BagNode *current = head->next;
+    while (current != NULL) {
+        if (current->itemId == itemId) {
+            if (current->quantity < quantity) {
+                return 0;
+            }
+            if (current->quantity == quantity) {
+                previous->next = current->next;
+                free(current);
+            } else {
+                current->quantity -= quantity;
+            }
+            return 1;
+        }
+        previous = current;
+        current = current->next;
+    }
+    return 0;
 }
 
 /* 10 保存游戏进度。复制人物状态和整条行囊链表，失败时保留原存档。 */
@@ -59,3 +111,4 @@ int save_game(SaveSlot *slot, const GameState *current) {
 int merge_cues(Cue pool[], int action, int sound) {
     return -2;
 }
+
