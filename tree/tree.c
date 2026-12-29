@@ -1,8 +1,20 @@
 #include "tree.h"
 
 /* 04 昆仑镜 · 镜纹解封。可在这里添加 static 辅助函数。 */
+static bool mirrors(const TreeNode *left, const TreeNode *right) {
+    if (left == NULL || right == NULL) {
+        return left == right;
+    }
+    return left->value == right->value
+        && mirrors(left->left, right->right)
+        && mirrors(left->right, right->left);
+}
+
 bool is_symmetric(TreeNode *root) {
-    return false;  /* TODO 判断结构与符文值是否同时对称 */
+    if (root == NULL) {
+        return true;
+    }
+    return mirrors(root->left, root->right);
 }
 
 /* 17 神农鼎 · 照方炼药。内部数据结构与算法由你设计。 */
